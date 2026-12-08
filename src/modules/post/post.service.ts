@@ -366,7 +366,7 @@ export class PostService {
   }
 
 
-  async deletePost(postId: string, user: HUser): Promise<void> {
+   async deletePost(postId: string, user: HUser): Promise<void> {
     const post = await this.postRepository.findOne({ filter: { _id: postId } });
     if (!post) {
       throw new NotFoundException("Invalid Post");
@@ -375,28 +375,10 @@ export class PostService {
       throw new ForbiddenException("Only the post owner can delete this post");
     }
 
-    const comments = await this.commentRepository.find({
-      filter: { postId: post._id } as any,
+    await this.postRepository.findOneAndUpdate({
+      filter: { _id: post._id, createdBy: user._id },
+      update: { $set: { deletedAt: new Date() } },
     });
-    const keys: string[] = [
-      ...(post.attachments ?? []),
-      ...comments.flatMap((c) => c.attachments ?? []),
-    ];
-
-    await this.commentRepository.deleteMany({ filter: { postId: post._id } as any });
-    await this.postRepository.deleteOne({ filter: { _id: post._id } });
-        await notificationService.removeByTargets(
-      comments.map((c) => c._id),
-      NotificationTargetEnum.COMMENT,
-    );
-    await notificationService.removeByTargets(
-      [post._id],
-      NotificationTargetEnum.POST,
-    );
-
-    if (keys.length) {
-      await this.cloudServices.deleteAssets({ Keys: keys });
-    }
   }
   // async  removePostReaction (user:HUser,{postId}:postReactionDto['query'],{emoji}:postReactionDto['body']):Promise<IPost>{
 

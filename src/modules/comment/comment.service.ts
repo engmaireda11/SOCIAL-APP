@@ -296,7 +296,7 @@ async updateComment(
     return updated;
   }
 
-  async deleteComment(commentId: string, user: HUser): Promise<void> {
+   async deleteComment(commentId: string, user: HUser): Promise<void> {
     const comment = await this.commentRepository.findOne({
       filter: { _id: commentId },
     });
@@ -305,7 +305,7 @@ async updateComment(
     }
 
     const post = await this.postRepository.findOne({
-      filter: { _id: comment.postId },
+      filter: { _id: comment.postId } as any,
     });
     const isCommentOwner = String(comment.createdBy) === String(user._id);
     const isPostOwner = !!post && String(post.createdBy) === String(user._id);
@@ -315,24 +315,10 @@ async updateComment(
       );
     }
 
-    const ids: any[] = [comment._id];
-    const keys: string[] = [...(comment.attachments ?? [])];
-    let frontier: any[] = [comment._id];
-    while (frontier.length) {
-      const children = await this.commentRepository.find({
-        filter: { commentId: { $in: frontier } } as any,
-      });
-      frontier = children.map((c) => c._id);
-      ids.push(...frontier);
-      keys.push(...children.flatMap((c) => c.attachments ?? []));
-    }
-
-    await this.commentRepository.deleteMany({ filter: { _id: { $in: ids } } });
-     await notificationService.removeByTargets(ids, NotificationTargetEnum.COMMENT);
-
-    if (keys.length) {
-      await this.cloudServices.deleteAssets({ Keys: keys });
-    }
+    await this.commentRepository.findOneAndUpdate({
+      filter: { _id: comment._id },
+      update: { $set: { deletedAt: new Date() } },
+    });
   }
 
   async getReplies(

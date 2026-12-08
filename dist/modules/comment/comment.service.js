@@ -218,22 +218,10 @@ class CommentService {
         if (!isCommentOwner && !isPostOwner) {
             throw new index_js_1.ForbiddenException("Only the comment owner or the post owner can delete this comment");
         }
-        const ids = [comment._id];
-        const keys = [...(comment.attachments ?? [])];
-        let frontier = [comment._id];
-        while (frontier.length) {
-            const children = await this.commentRepository.find({
-                filter: { commentId: { $in: frontier } },
-            });
-            frontier = children.map((c) => c._id);
-            ids.push(...frontier);
-            keys.push(...children.flatMap((c) => c.attachments ?? []));
-        }
-        await this.commentRepository.deleteMany({ filter: { _id: { $in: ids } } });
-        await notification_service_js_1.default.removeByTargets(ids, enum_1.NotificationTargetEnum.COMMENT);
-        if (keys.length) {
-            await this.cloudServices.deleteAssets({ Keys: keys });
-        }
+        await this.commentRepository.findOneAndUpdate({
+            filter: { _id: comment._id },
+            update: { $set: { deletedAt: new Date() } },
+        });
     }
     async getReplies(commentId, { page, limit }, user) {
         const parent = await this.commentRepository.findOne({

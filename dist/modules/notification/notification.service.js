@@ -33,10 +33,10 @@ class NotificationService {
         }
         return await this.createNotification({ ...body, senderId: user._id });
     }
-    async list(user, { page, limit, isRead, type, }) {
+    async list(user, { page, limit, isSeen, type, }) {
         const filter = { recipientId: user._id };
-        if (isRead !== undefined)
-            filter.isRead = isRead;
+        if (isSeen !== undefined)
+            filter.isSeen = isSeen;
         if (type)
             filter.type = type;
         return await this.notificationRepository.paginate({
@@ -49,10 +49,10 @@ class NotificationService {
             limit,
         });
     }
-    async sent(user, { page, limit, isRead }) {
+    async sent(user, { page, limit, isSeen }) {
         const filter = { senderId: user._id };
-        if (isRead !== undefined)
-            filter.isRead = isRead;
+        if (isSeen !== undefined)
+            filter.isSeen = isSeen;
         const [list, seen, unseen] = await Promise.all([
             this.notificationRepository.paginate({
                 filter,
@@ -64,17 +64,17 @@ class NotificationService {
                 limit,
             }),
             this.notificationRepository.countDocuments({
-                filter: { senderId: user._id, isRead: true },
+                filter: { senderId: user._id, isSeen: true },
             }),
             this.notificationRepository.countDocuments({
-                filter: { senderId: user._id, isRead: false },
+                filter: { senderId: user._id, isSeen: false },
             }),
         ]);
         return { ...list, seen, unseen };
     }
     async unreadCount(user) {
         const count = await this.notificationRepository.countDocuments({
-            filter: { recipientId: user._id, isRead: false },
+            filter: { recipientId: user._id, isSeen: false },
         });
         return { unread: count };
     }
@@ -101,17 +101,17 @@ class NotificationService {
         if (!notification) {
             throw new exceptions_1.NotFoundException("Notification not found");
         }
-        if (notification.isRead)
+        if (notification.isSeen)
             return notification;
         return await this.notificationRepository.findOneAndUpdate({
             filter: { _id: notification._id },
-            update: { $set: { isRead: true, readAt: new Date() } },
+            update: { $set: { isSeen: true, seenAt: new Date() } },
         });
     }
     async markUnread(user, id) {
         const notification = await this.notificationRepository.findOneAndUpdate({
             filter: { _id: id, recipientId: user._id },
-            update: { $set: { isRead: false, readAt: null } },
+            update: { $set: { isSeen: false, seenAt: null } },
         });
         if (!notification) {
             throw new exceptions_1.NotFoundException("Notification not found");
@@ -120,32 +120,28 @@ class NotificationService {
     }
     async markAllRead(user) {
         const result = await this.notificationRepository.updateMany({
-            filter: { recipientId: user._id, isRead: false },
-            update: { $set: { isRead: true, readAt: new Date() } },
+            filter: { recipientId: user._id, isSeen: false },
+            update: { $set: { isSeen: true, seenAt: new Date() } },
             options: {},
         });
         return { modified: result.modifiedCount };
     }
     async remove(user, id) {
-        const result = await this.notificationRepository.deleteOne({
+        const notification = await this.notificationRepository.findOneAndUpdate({
             filter: { _id: id, recipientId: user._id },
+            update: { $set: { deletedAt: new Date() } },
         });
-        if (!result.deletedCount) {
+        if (!notification) {
             throw new exceptions_1.NotFoundException("Notification not found");
         }
     }
     async removeAll(user) {
-        const result = await this.notificationRepository.deleteMany({
+        const result = await this.notificationRepository.updateMany({
             filter: { recipientId: user._id },
+            update: { $set: { deletedAt: new Date() } },
+            options: {},
         });
-        return { deleted: result.deletedCount };
-    }
-    async removeByTargets(targetIds, targetModel) {
-        if (!targetIds.length)
-            return;
-        await this.notificationRepository.deleteMany({
-            filter: { targetId: { $in: targetIds }, targetModel },
-        });
+        return { deleted: result.modifiedCount };
     }
 }
 exports.NotificationService = NotificationService;

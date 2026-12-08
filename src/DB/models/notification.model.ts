@@ -4,6 +4,7 @@ import {
   NotificationTargetEnum,
 } from "../../common/enum/index.js";
 import { INotification } from "../../common/interface";
+import { softDeletePlugin } from "../plugins/soft-delete.plugin.js";
 
 const notificationSchema = new mongoose.Schema<INotification>(
   {
@@ -32,15 +33,16 @@ const notificationSchema = new mongoose.Schema<INotification>(
       enum: Object.values(NotificationTargetEnum),
       required: true,
     },
-    isRead: { type: Boolean, default: false },
-    readAt: { type: Date, default: null },
+    isSeen: { type: Boolean, default: false },
+    seenAt: { type: Date, default: null },
   },
   { timestamps: true, strict: true, strictQuery: true },
 );
 
 notificationSchema.index({ recipientId: 1, createdAt: -1 });
 
-notificationSchema.index({ recipientId: 1, isRead: 1 });
+notificationSchema.index({ recipientId: 1, isSeen: 1 });
+notificationSchema.plugin(softDeletePlugin);
 
 export const NotificationModel =
   (mongoose.models.Notification as mongoose.Model<INotification>) ||

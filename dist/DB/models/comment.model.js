@@ -36,6 +36,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.CommentModel = void 0;
 const mongoose_1 = __importStar(require("mongoose"));
 const post_model_js_1 = require("./post.model.js");
+const soft_delete_plugin_js_1 = require("../plugins/soft-delete.plugin.js");
 const commentSchema = new mongoose_1.Schema({
     folderId: { type: Number, required: true },
     mentions: [{ type: mongoose_1.default.Schema.Types.ObjectId, ref: "User" }],
@@ -76,5 +77,24 @@ commentSchema.virtual("replies", {
     foreignField: "commentId",
     ref: "Comment",
     justOne: true
+});
+commentSchema.plugin(soft_delete_plugin_js_1.softDeletePlugin);
+commentSchema.post("findOneAndUpdate", async function (comment) {
+    const deletedAt = this.getUpdate()?.$set?.deletedAt;
+    if (!comment || !deletedAt)
+        return;
+    const Comment = mongoose_1.default.model("Comment");
+    const Notification = mongoose_1.default.model("Notification");
+    const ids = [comment._id];
+    let frontier = [comment._id];
+    while (frontier.length) {
+        const children = await Comment.find({ commentId: { $in: frontier } }).select("_id");
+        frontier = children.map((c) => c._id);
+        ids.push(...frontier);
+    }
+    if (ids.length > 1) {
+        await Comment.updateMany({ _id: { $in: ids.slice(1) } }, { $set: { deletedAt } });
+    }
+    await Notification.updateMany({ targetModel: "Comment", targetId: { $in: ids } }, { $set: { deletedAt } });
 });
 exports.CommentModel = mongoose_1.default.models.Comment || mongoose_1.default.model("Comment", commentSchema);

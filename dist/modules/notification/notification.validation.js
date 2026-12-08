@@ -8,7 +8,7 @@ const pagination = {
     page: zod_1.z.coerce.number().min(1).default(1),
     limit: zod_1.z.coerce.number().min(1).max(50).default(10),
 };
-const isReadQuery = zod_1.z
+const isSeenQuery = zod_1.z
     .enum(["true", "false"])
     .transform((v) => v === "true")
     .optional();
@@ -27,7 +27,7 @@ const listNotifications = (lang) => {
     return zod_1.z.object({
         query: zod_1.z.strictObject({
             ...pagination,
-            isRead: isReadQuery,
+            isSeen: isSeenQuery,
             type: zod_1.z.enum(enum_1.NotificationTypeEnum).optional(),
         }),
     });
@@ -37,7 +37,7 @@ const listSent = (lang) => {
     return zod_1.z.object({
         query: zod_1.z.strictObject({
             ...pagination,
-            isRead: isReadQuery,
+            isSeen: isSeenQuery,
         }),
     });
 };

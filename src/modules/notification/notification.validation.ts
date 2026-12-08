@@ -11,7 +11,7 @@ const pagination = {
   limit: z.coerce.number().min(1).max(50).default(10),
 };
 
-const isReadQuery = z
+const isSeenQuery = z
   .enum(["true", "false"])
   .transform((v) => v === "true")
   .optional();
@@ -31,7 +31,7 @@ export const listNotifications = (lang: LangguageEnum) => {
   return z.object({
     query: z.strictObject({
       ...pagination,
-      isRead: isReadQuery,
+      isSeen: isSeenQuery,
       type: z.enum(NotificationTypeEnum).optional(),
     }),
   });
@@ -41,7 +41,7 @@ export const listSent = (lang: LangguageEnum) => {
   return z.object({
     query: z.strictObject({
       ...pagination,
-      isRead: isReadQuery,
+      isSeen: isSeenQuery,
     }),
   });
 };

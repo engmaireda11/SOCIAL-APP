@@ -8,8 +8,9 @@ export interface INotification {
   type: NotificationTypeEnum;
   targetId: mongoose.Types.ObjectId;
   targetModel: NotificationTargetEnum;
-  isRead: boolean;
-    readAt?: Date | null;
+  isSeen: boolean;
+  seenAt?: Date | null;
   createdAt?: Date;
   updatedAt?: Date;
+  deletedAt?: Date | null;
 }

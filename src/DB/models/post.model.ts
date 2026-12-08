@@ -1,6 +1,7 @@
 import mongoose, { HydratedDocument, Schema } from "mongoose";
 import { IPost, IReaction } from "../../common/interface/post.interface.js";
 import { EmojiEnum, PostPrivacyEnum } from "../../common/enum";
+import { softDeletePlugin } from "../plugins/soft-delete.plugin.js";
 
 export const reactionSchema = new Schema<IReaction>(
   {
@@ -73,6 +74,31 @@ postSchema.virtual("comments", {
   localField: "_id",
   foreignField: "postId",
   justOne: true,
+});
+
+postSchema.plugin(softDeletePlugin);
+
+
+postSchema.post("findOneAndUpdate", async function (post: any) {
+  const deletedAt = (this.getUpdate() as any)?.$set?.deletedAt;
+  if (!post || !deletedAt) return;
+
+  const Comment = mongoose.model("Comment");
+  const Notification = mongoose.model("Notification");
+
+  const commentIds = (await Comment.find({ postId: post._id }).select("_id")).map(
+    (c: any) => c._id,
+  );
+  await Comment.updateMany({ postId: post._id }, { $set: { deletedAt } });
+  await Notification.updateMany(
+    {
+      $or: [
+        { targetModel: "Post", targetId: post._id },
+        { targetModel: "Comment", targetId: { $in: commentIds } },
+      ],
+    },
+    { $set: { deletedAt } },
+  );
 });
 
 export const PostModel =

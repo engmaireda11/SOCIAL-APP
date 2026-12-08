@@ -36,6 +36,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.PostModel = exports.reactionSchema = void 0;
 const mongoose_1 = __importStar(require("mongoose"));
 const enum_1 = require("../../common/enum");
+const soft_delete_plugin_js_1 = require("../plugins/soft-delete.plugin.js");
 exports.reactionSchema = new mongoose_1.Schema({
     createdBy: {
         type: mongoose_1.default.Schema.Types.ObjectId,
@@ -99,5 +100,21 @@ postSchema.virtual("comments", {
     localField: "_id",
     foreignField: "postId",
     justOne: true,
+});
+postSchema.plugin(soft_delete_plugin_js_1.softDeletePlugin);
+postSchema.post("findOneAndUpdate", async function (post) {
+    const deletedAt = this.getUpdate()?.$set?.deletedAt;
+    if (!post || !deletedAt)
+        return;
+    const Comment = mongoose_1.default.model("Comment");
+    const Notification = mongoose_1.default.model("Notification");
+    const commentIds = (await Comment.find({ postId: post._id }).select("_id")).map((c) => c._id);
+    await Comment.updateMany({ postId: post._id }, { $set: { deletedAt } });
+    await Notification.updateMany({
+        $or: [
+            { targetModel: "Post", targetId: post._id },
+            { targetModel: "Comment", targetId: { $in: commentIds } },
+        ],
+    }, { $set: { deletedAt } });
 });
 exports.PostModel = mongoose_1.default.models.Post || mongoose_1.default.model("Post", postSchema);

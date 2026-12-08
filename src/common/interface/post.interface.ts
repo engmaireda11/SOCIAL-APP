@@ -22,4 +22,5 @@ export interface IPost {
   privacy?: PostPrivacyEnum;
   createdAt?: Date;
   updatedAt?: Date;
+  deletedAt?: Date | null;
 }
