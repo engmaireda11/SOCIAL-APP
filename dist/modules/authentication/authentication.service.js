@@ -12,15 +12,18 @@ const email_event_1 = require("../../common/utils/email/email.event");
 const service_2 = require("./../../common/service");
 const google_auth_library_1 = require("google-auth-library");
 const config_js_1 = require("../../config.js");
+const notification_service_1 = require("./../../common/service/notification.service");
 class AuthenticationServices {
     userRepository;
     cacheService;
     tokenServices;
     client;
+    notificationService;
     constructor() {
         this.userRepository = new repository_1.UserRepository();
         this.cacheService = service_1.cacheService;
         this.tokenServices = service_2.tokenServices;
+        this.notificationService = notification_service_1.notificationService;
         this.client = new google_auth_library_1.OAuth2Client();
     }
     async sendEmailOtp({ email, subject, expirsIn = 120, maxTrials = 15, blockInSeconds = 300, title, }) {
@@ -192,7 +195,7 @@ class AuthenticationServices {
         });
         return;
     }
-    async login({ email, password }, issuer) {
+    async login({ email, password, FCM }, issuer) {
         const account = await this.userRepository.findOne({
             filter: {
                 email,
@@ -207,6 +210,16 @@ class AuthenticationServices {
         console.log({ FE_PASSWRD: password, hash: account.password, match });
         if (!match) {
             throw new exceptions_1.NotFoundException("not Exists");
+        }
+        await this.notificationService.sendNotifications({
+            tokens: await this.notificationService.getFCMs({ userId: account._id }),
+            notification: {
+                title: "Login Session",
+                body: "New Login"
+            }
+        });
+        if (FCM) {
+            await this.notificationService.addFCM({ userId: account._id, FCM });
         }
         return await this.tokenServices.createLoginCredentails({ user: account, issuer });
     }

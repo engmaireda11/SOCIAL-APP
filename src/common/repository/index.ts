@@ -1,2 +1,5 @@
 export * from './user.repository'
 export * from './follow.repository'
+export * from './friendRequest.repository'
+export * from './post.repository'
+export * from './comment.repository'

@@ -17,11 +17,12 @@ export interface IUser {
     image?:string;
     changeCredentailsTime?:Date;
     gender:GenderEnum;
-    createdAt?:string;
-    updatedAt?:string;
+    createdAt?:Date;
+    updatedAt?:Date;
     status:AccountStatusEnum;
     changeStatusAt?:Date;
      isPrivate:boolean;
+     friends:mongoose.Types.ObjectId[]|IUser[]
 
 
    // _id:mongoose.Types.ObjectId

@@ -40,7 +40,7 @@ const express_1 = require("express");
 const enum_1 = require("../../common/enum");
 const user_service_1 = __importDefault(require("./user.service"));
 const isseuer_js_1 = require("../../common/utils/isseuer.js");
-const index_js_1 = require("../../common/utils/index.js");
+const utils_1 = require("../../common/utils");
 const middleware_1 = require("../../middleware");
 const validators = __importStar(require("./user.validation"));
 const router = (0, express_1.Router)({ caseSensitive: true, strict: true });
@@ -56,18 +56,23 @@ router.get("/suggestions", (0, middleware_1.authentication)(), (0, middleware_1.
 }));
 router.post("/rotate-token", (0, middleware_1.authentication)(enum_1.TokenTypeEnum.REFRESS), (0, middleware_1.responseFormatter)(async (req, res, next) => {
     const data = await user_service_1.default.rotateToken(req.payload, req.user, (0, isseuer_js_1.getIssuer)(req));
-    return ({ message: "user", status: 200, data });
+    return { message: "user", status: 200, data };
 }));
 router.post("/logout", (0, middleware_1.authentication)(), (0, middleware_1.responseFormatter)(async (req, res, next) => {
     const data = await user_service_1.default.logout(req.payload, req.user, req.body);
-    return ({ message: "user", status: 200, data });
+    return { message: "user", status: 200, data };
 }));
-router.patch("/profile-image", (0, middleware_1.authentication)(), (0, middleware_1.uploadMiddleware)({
-    multerMiddleware: (0, index_js_1.localFileUpload)({ maxFileSize: 5 }).single("attachment"),
+router.patch("/profile-cover-image", (0, middleware_1.authentication)(), (0, middleware_1.uploadMiddleware)({
+    multerMiddleware: (0, utils_1.localFileUpload)({}).array("attachments", 3),
     customPath: "users",
-    validation: index_js_1.fileValidation.image
+    validation: utils_1.fileValidation.image,
 }), (0, middleware_1.responseFormatter)(async (req, res, next) => {
-    return { res, data: { user: req.file } };
+    const account = await user_service_1.default.coverImages(req.files, req.user);
+    return { data: account };
+}));
+router.patch("/profile-image", (0, middleware_1.authentication)(), (0, middleware_1.responseFormatter)(async (req, res, next) => {
+    const url = await user_service_1.default.profileImage(req.body, req.user);
+    return { data: url };
 }));
 router.patch("/privacy", (0, middleware_1.authentication)(), (0, middleware_1.validation)(validators.privacy), (0, middleware_1.responseFormatter)(async (req) => {
     const data = await user_service_1.default.setPrivacy(req.user, req.validate.data.body.isPrivate);
@@ -88,5 +93,17 @@ router.delete("/", (0, middleware_1.authentication)(), (0, middleware_1.validati
 router.get("/:id", (0, middleware_1.authentication)(), (0, middleware_1.validation)(validators.profileParam), (0, middleware_1.responseFormatter)(async (req) => {
     const data = await user_service_1.default.getProfile(req.user, req.validate.data.params.id);
     return { data };
+}));
+router.post("/send-friend-request", (0, middleware_1.authentication)(), (0, middleware_1.validation)(validators.sendFriendRequest), (0, middleware_1.responseFormatter)(async (req, res, next) => {
+    const request = await user_service_1.default.sendFriendRequest(req.user, req.validate.data.body);
+    return { data: request };
+}));
+router.patch("/cancel-friend-request/:friendRequesId", (0, middleware_1.authentication)(), (0, middleware_1.validation)(validators.acceptFriendRequest), (0, middleware_1.responseFormatter)(async (req, res, next) => {
+    const request = await user_service_1.default.cancelFriendRequest(req.user, req.validate.data.params);
+    return { data: request };
+}));
+router.patch("/accept-friend-request/:friendRequesId", (0, middleware_1.authentication)(), (0, middleware_1.validation)(validators.acceptFriendRequest), (0, middleware_1.responseFormatter)(async (req, res, next) => {
+    const request = await user_service_1.default.acceptFriendRequest(req.user, req.validate.data.params);
+    return { data: request };
 }));
 exports.default = router;

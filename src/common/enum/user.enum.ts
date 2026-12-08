@@ -16,3 +16,8 @@ export enum AccountStatusEnum {
   ARCHIVED,
 
 }
+export enum FriendRequestEnum {
+  PENDING,
+  ACCEPTED,
+
+}

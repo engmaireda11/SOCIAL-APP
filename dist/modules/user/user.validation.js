@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.profileParam = exports.deleteAccount = exports.changePassword = exports.updateProfile = exports.privacy = exports.search = void 0;
+exports.acceptFriendRequest = exports.profileParam = exports.sendFriendRequest = exports.deleteAccount = exports.changePassword = exports.updateProfile = exports.privacy = exports.search = void 0;
 const zod_1 = require("zod");
 const enum_1 = require("../../common/enum");
 const validation_js_1 = require("../../common/utils/validation.js");
@@ -48,5 +48,9 @@ const changePassword = (lang) => zod_1.z.object({
 exports.changePassword = changePassword;
 const deleteAccount = (lang) => zod_1.z.object({ body: zod_1.z.strictObject({ password: zod_1.z.string().optional() }) });
 exports.deleteAccount = deleteAccount;
+const sendFriendRequest = (lang) => zod_1.z.object({ body: zod_1.z.strictObject({ receiverId: validation_js_1.generalValidationFields.id(lang), note: zod_1.z.string().optional() }) });
+exports.sendFriendRequest = sendFriendRequest;
 const profileParam = (lang) => zod_1.z.object({ params: zod_1.z.strictObject({ id: validation_js_1.generalValidationFields.id(lang) }) });
 exports.profileParam = profileParam;
+const acceptFriendRequest = (lang) => zod_1.z.object({ params: zod_1.z.strictObject({ friendRequesId: validation_js_1.generalValidationFields.id(lang) }) });
+exports.acceptFriendRequest = acceptFriendRequest;

@@ -7,6 +7,7 @@ export const loginSchema = (lang:LangguageEnum) => {
   return z.strictObject({
     email: generalValidationFields.email(lang),
     password: generalValidationFields.password(lang),
+    FCM :z.string().optional()
   });
 };
 

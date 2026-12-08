@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.APPLICATION_NAME = exports.APP_EMAIL = exports.APP_PASSWORD = exports.WEB_CLIENT_IDS = exports.REDIS_URL = exports.REFRESH_USER_TOKEN_SIGNATURE = exports.REFRESH_ADMIN_TOKEN_SIGNATURE = exports.REFRESH_TOKEN_EXPIRES_IN = exports.ACCESS_TOKEN_EXPIRES_IN = exports.ACCESS_USER_TOKEN_SIGNATURE = exports.ACCESS_ADMIN_TOKEN_SIGNATURE = exports.ENC_KEY = exports.IV_LENGTH = exports.SALT = exports.DB_URI = exports.PORT = exports.NODE_ENV = void 0;
+exports.AWS_S3_EXPIRES_IN = exports.REGION = exports.BUKET = exports.AWS_S3_ACCESS_KEY_ID = exports.AWS_S3_SECRET_KEY = exports.APPLICATION_NAME = exports.APP_EMAIL = exports.APP_PASSWORD = exports.WEB_CLIENT_IDS = exports.REDIS_URL = exports.REFRESH_USER_TOKEN_SIGNATURE = exports.REFRESH_ADMIN_TOKEN_SIGNATURE = exports.REFRESH_TOKEN_EXPIRES_IN = exports.ACCESS_TOKEN_EXPIRES_IN = exports.ACCESS_USER_TOKEN_SIGNATURE = exports.ACCESS_ADMIN_TOKEN_SIGNATURE = exports.ENC_KEY = exports.IV_LENGTH = exports.SALT = exports.DB_URI = exports.PORT = exports.NODE_ENV = void 0;
 const dotenv_1 = require("dotenv");
 const node_path_1 = require("node:path");
 exports.NODE_ENV = process.env.NODE_ENV ?? `development`;
@@ -21,3 +21,8 @@ exports.WEB_CLIENT_IDS = process.env.WEB_CLIENT_IDS?.split(",");
 exports.APP_PASSWORD = process.env.APP_PASSWORD;
 exports.APP_EMAIL = process.env.APP_EMAIL;
 exports.APPLICATION_NAME = process.env.APPLICATION_NAME;
+exports.AWS_S3_SECRET_KEY = process.env.AWS_S3_SECRET_KEY;
+exports.AWS_S3_ACCESS_KEY_ID = process.env.AWS_S3_ACCESS_KEY_ID;
+exports.BUKET = process.env.BUKET;
+exports.REGION = process.env.REGION;
+exports.AWS_S3_EXPIRES_IN = parseInt(process.env.AWS_S3_EXPIRES_IN ?? '3600');

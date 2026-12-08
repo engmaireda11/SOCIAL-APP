@@ -34,6 +34,7 @@ import { TokenService, tokenServices } from './../../common/service';
 import { ILoginResponse } from './entities/authentication.entity.js';
 import {OAuth2Client, TokenPayload} from 'google-auth-library'
 import { WEB_CLIENT_IDS } from '../../config.js';
+import { NotificationService ,notificationService } from './../../common/service/notification.service';
 
 
 export class AuthenticationServices {
@@ -41,11 +42,13 @@ export class AuthenticationServices {
   private cacheService: CacheService;
   private tokenServices: TokenService;
   private client :OAuth2Client
+  private notificationService:NotificationService
 
   constructor() {
     this.userRepository = new UserRepository();
     this.cacheService = cacheService;
     this.tokenServices = tokenServices;
+    this.notificationService =notificationService
     this.client =new OAuth2Client();
   }
 
@@ -274,7 +277,7 @@ export class AuthenticationServices {
   }
 
 
-async login  ({ email, password }:LogindDto, issuer:string ):Promise<ILoginResponse> {
+async login  ({ email, password ,FCM }:LogindDto, issuer:string ):Promise<ILoginResponse> {
   const account = await this.userRepository.findOne({
    
     filter: {
@@ -297,6 +300,22 @@ async login  ({ email, password }:LogindDto, issuer:string ):Promise<ILoginRespo
   if (!match) {
     throw new NotFoundException("not Exists");
   }
+
+
+  await this.notificationService.sendNotifications({
+    tokens:await this.notificationService.getFCMs({userId:account._id}),
+    notification:{
+      title:"Login Session",
+      body:"New Login"
+    }
+
+   
+
+  })
+
+   if(FCM){
+      await this.notificationService.addFCM({userId:account._id,FCM})
+    }
 
   return await this.tokenServices.createLoginCredentails({ user: account, issuer });
 };

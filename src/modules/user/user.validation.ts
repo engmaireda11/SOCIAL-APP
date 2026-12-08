@@ -51,10 +51,15 @@ export const changePassword = (lang: LangguageEnum) =>
 export const deleteAccount = (lang: LangguageEnum) =>
   z.object({ body: z.strictObject({ password: z.string().optional() }) });
 
+
+
+export const sendFriendRequest = (lang: LangguageEnum) =>
+  z.object({ body: z.strictObject({ receiverId: generalValidationFields.id(lang), note: z.string().optional() }) });
+
+
 export const profileParam = (lang: LangguageEnum) =>
   z.object({ params: z.strictObject({ id: generalValidationFields.id(lang) }) });
 
-export type UpdateProfileDto = z.infer<ReturnType<typeof updateProfile>>['body'];
-export type ChangePasswordDto = z.infer<ReturnType<typeof changePassword>>['body'];
 
-export type SearchDto = z.infer<ReturnType<typeof search>>['query'];
+export const acceptFriendRequest = (lang: LangguageEnum) =>
+  z.object({ params: z.strictObject({ friendRequesId: generalValidationFields.id(lang) }) });

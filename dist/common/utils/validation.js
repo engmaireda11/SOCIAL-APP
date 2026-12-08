@@ -25,14 +25,14 @@ exports.generalValidationFields = {
             : 'minimum length 2 chars',
     }),
     phone: (lang) => zod_1.z.e164(),
-    file: (lang) => zod_1.z.strictObject({
+    file: (lang) => zod_1.z.object({
         fieldname: zod_1.z.string(),
         originalname: zod_1.z.string(),
         encoding: zod_1.z.string(),
         mimetype: zod_1.z.string(),
         buffer: zod_1.z.instanceof(Buffer),
         size: zod_1.z.number(),
-        path: zod_1.z.string(),
+        path: zod_1.z.string().optional(),
     }),
     id: (lang) => zod_1.z.string().refine((data) => {
         return mongoose_1.default.Types.ObjectId.isValid(data);

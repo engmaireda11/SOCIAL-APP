@@ -61,6 +61,12 @@ const userSchema = new mongoose_1.default.Schema({
         type: Boolean,
         default: false,
     },
+    friends: [
+        {
+            type: mongoose_1.default.Schema.Types.ObjectId,
+            ref: 'User',
+        },
+    ],
 }, {
     timestamps: true,
     toObject: { virtuals: true },

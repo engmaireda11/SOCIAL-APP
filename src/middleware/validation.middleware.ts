@@ -1,7 +1,7 @@
 import { NextFunction, Request, Response } from 'express';
 import { LangguageEnum } from '../common/enum';
 import { BadRequestException } from '../common/exceptions';
-import { ZodType } from 'zod';
+import { file, ZodType } from 'zod';
 
 
 
@@ -16,6 +16,8 @@ export const validation = (schema:ValidationSchemaType) => {
       body: req.body,
       query: req.query,
       params: req.params,
+      files:req.files,
+      file:req.file
   
     });
     

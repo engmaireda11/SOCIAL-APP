@@ -6,7 +6,6 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.processMulterUpload = exports.processFields = exports.processFiles = exports.processFile = exports.localFileUpload = exports.fileValidation = void 0;
 const multer_1 = __importDefault(require("multer"));
 const crypto_1 = require("crypto");
-const path_1 = require("path");
 const promises_1 = require("fs/promises");
 const domain_exception_js_1 = require("../../exceptions/domain.exception.js");
 const file_type_1 = require("file-type");
@@ -41,13 +40,9 @@ const processFile = async ({ customPath = 'general', file, validation, }) => {
         throw new domain_exception_js_1.BadRequestException('Invaild File Formate');
     }
     else {
-        await (0, promises_1.mkdir)((0, path_1.resolve)(`./assets/${customPath}`), { recursive: true });
-        const uniqueFilePath = `assets/${customPath}/${(0, crypto_1.randomUUID)()}.${result.ext}`;
-        await (0, promises_1.writeFile)((0, path_1.resolve)(`./${uniqueFilePath}`), file.buffer);
         if (file.path) {
             await (0, promises_1.unlink)(file.path);
         }
-        file.path = uniqueFilePath;
     }
     return file;
 };

@@ -13,8 +13,8 @@ import mongoose, {
   QueryOptions,
   UpdateQuery,
   UpdateWriteOpResult,
-} from 'mongoose';
-import { IPaginate } from '../interface/paginate.interface.js';
+} from "mongoose";
+import { IPaginate } from "../interface/paginate.interface.js";
 
 export abstract class DatabaseRepository<TRawDocType> {
   constructor(protected model: Model<TRawDocType>) {}
@@ -144,7 +144,7 @@ export abstract class DatabaseRepository<TRawDocType> {
 
   //FIND
 
-    async find({
+  async find({
     filter,
     projection,
     options = {},
@@ -223,7 +223,7 @@ export abstract class DatabaseRepository<TRawDocType> {
   }: {
     filter: QueryFilter<TRawDocType>;
     update: UpdateQuery<TRawDocType>;
-    options: MongooseUpdateQueryOptions<TRawDocType>;
+    options?: MongooseUpdateQueryOptions<TRawDocType>;
   }): Promise<UpdateWriteOpResult> {
     return await this.model.updateOne(filter, update, options);
   }
@@ -245,11 +245,20 @@ export abstract class DatabaseRepository<TRawDocType> {
   }: {
     filter: QueryFilter<TRawDocType>;
     update: UpdateQuery<TRawDocType>;
-    options: QueryOptions<TRawDocType> | null;
+    options?: QueryOptions<TRawDocType> | null;
   }): Promise<HydratedDocument<TRawDocType> | null> {
-    return await this.model.findOneAndUpdate(filter, update, {
-      returnDocument: 'after',
+    if (Array.isArray(update)) {
+      update.push({ $set: { __v: { $add: ["$__v", 1] } } });
+      return await this.model.findOneAndUpdate(filter, update, {
+        returnDocument: "after",
+        ...options,
+        updatePipeline: true,
+      });
+    }
+    return await this.model.findOneAndUpdate(filter, {...update,$inc:{"__v":1}}, {
+      returnDocument: "after",
       ...options,
+
     });
   }
   async findByIdAndUpdate({
@@ -262,7 +271,7 @@ export abstract class DatabaseRepository<TRawDocType> {
     options?: QueryOptions<TRawDocType> | null;
   }): Promise<HydratedDocument<TRawDocType> | null> {
     return await this.model.findByIdAndUpdate(id, update, {
-      returnDocument: 'after',
+      returnDocument: "after",
       ...options,
     });
   }
