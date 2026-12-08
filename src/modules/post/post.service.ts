@@ -19,6 +19,8 @@ import { toObjectId } from "../../common/utils/objectId.js";
 import { createOTP } from "../../common/utils/otp.js";
 import { HPost } from "../../DB/models/post.model.js";
 import { HUser } from "../../DB/models/user.model.js";
+import notificationService from "../notification/notification.service";
+import { NotificationTargetEnum } from "../../common/enum";
 
 import {
   cloudServices,
@@ -383,6 +385,14 @@ export class PostService {
 
     await this.commentRepository.deleteMany({ filter: { postId: post._id } as any });
     await this.postRepository.deleteOne({ filter: { _id: post._id } });
+        await notificationService.removeByTargets(
+      comments.map((c) => c._id),
+      NotificationTargetEnum.COMMENT,
+    );
+    await notificationService.removeByTargets(
+      [post._id],
+      NotificationTargetEnum.POST,
+    );
 
     if (keys.length) {
       await this.cloudServices.deleteAssets({ Keys: keys });

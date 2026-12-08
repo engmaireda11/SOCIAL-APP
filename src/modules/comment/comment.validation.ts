@@ -133,3 +133,15 @@ export const updateComment = (lang: LangguageEnum) => {
     });
 };
 
+export const repliesList = (lang: LangguageEnum) => {
+  return z.object({
+    params: z.strictObject({
+      commentId: generalValidationFields.id(lang),
+    }),
+    query: z.strictObject({
+      page: z.coerce.number().min(1).default(1),
+      limit: z.coerce.number().min(1).default(10),
+    }),
+  });
+};
+

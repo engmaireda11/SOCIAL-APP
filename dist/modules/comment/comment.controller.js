@@ -62,6 +62,10 @@ router.get("/post/:postId", (0, middleware_1.authentication)(), (0, middleware_1
     const data = await comment_service_js_1.default.getPostComments(req.validate.data.params.postId, req.validate.data.query, req.user);
     return { data };
 }));
+router.get("/:commentId/replies", (0, middleware_1.authentication)(), (0, middleware_1.validation)(validators.repliesList), (0, middleware_1.responseFormatter)(async (req) => {
+    const data = await comment_service_js_1.default.getReplies(req.validate.data.params.commentId, req.validate.data.query, req.user);
+    return { data };
+}));
 router.get("/:commentId", (0, middleware_1.authentication)(), (0, middleware_1.validation)(validators.commentIdParam), (0, middleware_1.responseFormatter)(async (req) => {
     const data = await comment_service_js_1.default.getComment(req.validate.data.params.commentId, req.user);
     return { data };

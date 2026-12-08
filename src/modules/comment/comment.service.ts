@@ -18,6 +18,11 @@ import { CacheService, cacheService } from "../../common/service/index.js";
 import { toObjectId } from "../../common/utils/objectId.js";
 import { createOTP } from "../../common/utils/otp.js";
 import { HUser } from "../../DB/models/user.model.js";
+import notificationService from "../notification/notification.service.js";
+import {
+  NotificationTargetEnum,
+  NotificationTypeEnum,
+} from "../../common/enum";
 
 import {
   cloudServices,
@@ -86,6 +91,17 @@ export class CommentService {
       },
     });
 
+        
+    await notificationService
+      .createNotification({
+        recipientId: post.createdBy as any,
+        senderId: user._id,
+        type: NotificationTypeEnum.POST_COMMENT,
+        targetId: comment._id,
+        targetModel: NotificationTargetEnum.COMMENT,
+      })
+      .catch(() => null);
+
     return comment.toJSON();
   }
   async creatReply(
@@ -109,7 +125,11 @@ export class CommentService {
       throw new NotFoundException("Invaild matching Comment");
     }
 
-  const folderId = createOTP();
+        if (String((parentComment.postId as any)._id) !== String(postId)) {
+      throw new BadRequestException("Comment does not belong to this post");
+    }
+
+    const folderId = createOTP();
     let attachments: string[] = [];
 
     if (
@@ -131,13 +151,23 @@ export class CommentService {
       data: {
         folderId,
         mentions,
-commentId,
+        commentId,
         content,
         postId,
         attachments,
         createdBy: user._id,
       },
     });
+    
+    await notificationService
+      .createNotification({
+        recipientId: parentComment.createdBy as any,
+        senderId: user._id,
+        type: NotificationTypeEnum.COMMENT_REPLY,
+        targetId: comment._id,
+        targetModel: NotificationTargetEnum.COMMENT,
+      })
+      .catch(() => null);
 
     return comment.toJSON();
   }
@@ -147,15 +177,14 @@ commentId,
     { page, limit }: { page: number; limit: number },
     user: HUser,
   ) {
-    await this.postService.getPost(postId, user); 
+    await this.postService.getPost(postId, user);
     return await this.commentRepository.paginate({
-      filter: { postId: toObjectId(postId) } as any,
+      filter: { postId: toObjectId(postId), commentId: { $exists: false } },
       options: { sort: { createdAt: 1 } },
       page,
       limit,
     });
   }
-
 
   async getComment(commentId: string, user: HUser) {
     const comment = await this.commentRepository.findOne({
@@ -168,8 +197,7 @@ commentId,
     return comment;
   }
 
-
-  async updateComment(
+async updateComment(
     commentId: string,
     {
       content,
@@ -203,9 +231,10 @@ commentId,
       throw new NotFoundException("Some Mentions Not Exist");
     }
 
-    // attachments
     const oldAttachments: string[] = comment.attachments ?? [];
-    const toRemove = removeAttachments.filter((k) => oldAttachments.includes(k));
+    const toRemove = removeAttachments.filter((k) =>
+      oldAttachments.includes(k),
+    );
     const keptAttachments = oldAttachments.filter((k) => !toRemove.includes(k));
 
     if (keptAttachments.length + files.length > 3) {
@@ -231,7 +260,7 @@ commentId,
       });
     }
 
-    // mentions
+  
     const removeSet = removeMentions.map(String);
     const finalMentions = [
       ...new Set([
@@ -276,7 +305,7 @@ commentId,
     }
 
     const post = await this.postRepository.findOne({
-      filter: { _id: comment.postId } ,
+      filter: { _id: comment.postId },
     });
     const isCommentOwner = String(comment.createdBy) === String(user._id);
     const isPostOwner = !!post && String(post.createdBy) === String(user._id);
@@ -299,12 +328,32 @@ commentId,
     }
 
     await this.commentRepository.deleteMany({ filter: { _id: { $in: ids } } });
+     await notificationService.removeByTargets(ids, NotificationTargetEnum.COMMENT);
 
     if (keys.length) {
       await this.cloudServices.deleteAssets({ Keys: keys });
     }
   }
- 
+
+  async getReplies(
+    commentId: string,
+    { page, limit }: { page: number; limit: number },
+    user: HUser,
+  ) {
+    const parent = await this.commentRepository.findOne({
+      filter: { _id: commentId },
+    });
+    if (!parent) {
+      throw new NotFoundException("Invalid Comment");
+    }
+    await this.postService.getPost(String(parent.postId), user); // privacy
+    return await this.commentRepository.paginate({
+      filter: { commentId: parent._id } as any,
+      options: { sort: { createdAt: 1 } },
+      page,
+      limit,
+    });
+  }
 }
 
 export default new CommentService();

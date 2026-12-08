@@ -91,6 +91,21 @@ router.get(
 
 
 router.get(
+  "/:commentId/replies",
+  authentication(),
+  validation(validators.repliesList),
+  responseFormatter(async (req: Request) => {
+    const data = await CommentService.getReplies(
+      req.validate.data.params.commentId,
+      req.validate.data.query,
+      req.user,
+    );
+    return { data };
+  }),
+);
+
+
+router.get(
   "/:commentId",
   authentication(),
   validation(validators.commentIdParam),
@@ -104,7 +119,7 @@ router.get(
 );
 
 
-// Update Comment
+
 router.patch(
   "/:commentId",
   authentication(),

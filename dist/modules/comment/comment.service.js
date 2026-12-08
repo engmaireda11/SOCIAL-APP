@@ -8,6 +8,8 @@ const index_js_1 = require("../../common/exceptions/index.js");
 const index_js_2 = require("../../common/repository/index.js");
 const objectId_js_1 = require("../../common/utils/objectId.js");
 const otp_js_1 = require("../../common/utils/otp.js");
+const notification_service_js_1 = __importDefault(require("../notification/notification.service.js"));
+const enum_1 = require("../../common/enum");
 const cloud_service_js_1 = require("../../common/service/cloud.service.js");
 const post_service_js_1 = __importDefault(require("../post/post.service.js"));
 class CommentService {
@@ -50,6 +52,15 @@ class CommentService {
                 createdBy: user._id,
             },
         });
+        await notification_service_js_1.default
+            .createNotification({
+            recipientId: post.createdBy,
+            senderId: user._id,
+            type: enum_1.NotificationTypeEnum.POST_COMMENT,
+            targetId: comment._id,
+            targetModel: enum_1.NotificationTargetEnum.COMMENT,
+        })
+            .catch(() => null);
         return comment.toJSON();
     }
     async creatReply({ commentId, postId, mentions, content }, user, files) {
@@ -66,6 +77,9 @@ class CommentService {
         });
         if (!parentComment?.postId) {
             throw new index_js_1.NotFoundException("Invaild matching Comment");
+        }
+        if (String(parentComment.postId._id) !== String(postId)) {
+            throw new index_js_1.BadRequestException("Comment does not belong to this post");
         }
         const folderId = (0, otp_js_1.createOTP)();
         let attachments = [];
@@ -91,12 +105,21 @@ class CommentService {
                 createdBy: user._id,
             },
         });
+        await notification_service_js_1.default
+            .createNotification({
+            recipientId: parentComment.createdBy,
+            senderId: user._id,
+            type: enum_1.NotificationTypeEnum.COMMENT_REPLY,
+            targetId: comment._id,
+            targetModel: enum_1.NotificationTargetEnum.COMMENT,
+        })
+            .catch(() => null);
         return comment.toJSON();
     }
     async getPostComments(postId, { page, limit }, user) {
         await this.postService.getPost(postId, user);
         return await this.commentRepository.paginate({
-            filter: { postId: (0, objectId_js_1.toObjectId)(postId) },
+            filter: { postId: (0, objectId_js_1.toObjectId)(postId), commentId: { $exists: false } },
             options: { sort: { createdAt: 1 } },
             page,
             limit,
@@ -207,9 +230,25 @@ class CommentService {
             keys.push(...children.flatMap((c) => c.attachments ?? []));
         }
         await this.commentRepository.deleteMany({ filter: { _id: { $in: ids } } });
+        await notification_service_js_1.default.removeByTargets(ids, enum_1.NotificationTargetEnum.COMMENT);
         if (keys.length) {
             await this.cloudServices.deleteAssets({ Keys: keys });
         }
+    }
+    async getReplies(commentId, { page, limit }, user) {
+        const parent = await this.commentRepository.findOne({
+            filter: { _id: commentId },
+        });
+        if (!parent) {
+            throw new index_js_1.NotFoundException("Invalid Comment");
+        }
+        await this.postService.getPost(String(parent.postId), user);
+        return await this.commentRepository.paginate({
+            filter: { commentId: parent._id },
+            options: { sort: { createdAt: 1 } },
+            page,
+            limit,
+        });
     }
 }
 exports.CommentService = CommentService;

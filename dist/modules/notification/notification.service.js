@@ -140,6 +140,13 @@ class NotificationService {
         });
         return { deleted: result.deletedCount };
     }
+    async removeByTargets(targetIds, targetModel) {
+        if (!targetIds.length)
+            return;
+        await this.notificationRepository.deleteMany({
+            filter: { targetId: { $in: targetIds }, targetModel },
+        });
+    }
 }
 exports.NotificationService = NotificationService;
 exports.default = new NotificationService();

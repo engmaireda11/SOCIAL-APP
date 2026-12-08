@@ -195,6 +195,16 @@ export class NotificationService {
     });
     return { deleted: result.deletedCount };
   }
+    
+  async removeByTargets(
+    targetIds: any[],
+    targetModel: NotificationTargetEnum,
+  ): Promise<void> {
+    if (!targetIds.length) return;
+    await this.notificationRepository.deleteMany({
+      filter: { targetId: { $in: targetIds }, targetModel } as any,
+    });
+  }
 }
 
 export default new NotificationService();

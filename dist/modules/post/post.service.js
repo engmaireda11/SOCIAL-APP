@@ -1,4 +1,7 @@
 "use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.PostService = void 0;
 const post_enum_js_1 = require("../../common/enum/post.enum.js");
@@ -6,6 +9,8 @@ const exceptions_1 = require("../../common/exceptions");
 const repository_1 = require("../../common/repository");
 const objectId_js_1 = require("../../common/utils/objectId.js");
 const otp_js_1 = require("../../common/utils/otp.js");
+const notification_service_1 = __importDefault(require("../notification/notification.service"));
+const enum_1 = require("../../common/enum");
 const cloud_service_1 = require("./../../common/service/cloud.service");
 class PostService {
     userRepository;
@@ -293,6 +298,8 @@ class PostService {
         ];
         await this.commentRepository.deleteMany({ filter: { postId: post._id } });
         await this.postRepository.deleteOne({ filter: { _id: post._id } });
+        await notification_service_1.default.removeByTargets(comments.map((c) => c._id), enum_1.NotificationTargetEnum.COMMENT);
+        await notification_service_1.default.removeByTargets([post._id], enum_1.NotificationTargetEnum.POST);
         if (keys.length) {
             await this.cloudServices.deleteAssets({ Keys: keys });
         }

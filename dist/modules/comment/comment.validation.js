@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.updateComment = exports.commentIdParam = exports.postCommentsList = exports.createReply = exports.createComment = void 0;
+exports.repliesList = exports.updateComment = exports.commentIdParam = exports.postCommentsList = exports.createReply = exports.createComment = void 0;
 const zod_1 = require("zod");
 const validation_js_1 = require("../../common/utils/validation.js");
 const createComment = (lang) => {
@@ -125,3 +125,15 @@ const updateComment = (lang) => {
     });
 };
 exports.updateComment = updateComment;
+const repliesList = (lang) => {
+    return zod_1.z.object({
+        params: zod_1.z.strictObject({
+            commentId: validation_js_1.generalValidationFields.id(lang),
+        }),
+        query: zod_1.z.strictObject({
+            page: zod_1.z.coerce.number().min(1).default(1),
+            limit: zod_1.z.coerce.number().min(1).default(10),
+        }),
+    });
+};
+exports.repliesList = repliesList;
