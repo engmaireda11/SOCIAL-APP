@@ -21,3 +21,4 @@ __exportStar(require("./email.enum"), exports);
 __exportStar(require("./request.enum"), exports);
 __exportStar(require("./multer.enum"), exports);
 __exportStar(require("./post.enum"), exports);
+__exportStar(require("./notification.enum"), exports);

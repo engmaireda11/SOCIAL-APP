@@ -9,6 +9,7 @@ import {promisify} from "node:util"
 import {pipeline} from "node:stream"
 import  { cloudServices, notificationService} from './common/service'
 import { commentController } from "./modules/comment/index.js";
+import { notificationController } from "./modules/notification/index.js";
 const s3ResponsePipe = promisify(pipeline)
 
 
@@ -22,6 +23,7 @@ app.use("/user",userController)
 app.use("/follow",followController)
 app.use("/post",postController)
 app.use("/comment",commentController)
+app.use("/notification", notificationController);
 
 app.get("/uploads/pre-signed/*path",async (req:express.Request,res:express.Response,next:express.NextFunction)=>{
 const Key = (req.params.path as string[]).join("/")
